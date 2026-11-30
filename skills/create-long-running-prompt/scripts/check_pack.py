@@ -485,6 +485,32 @@ def check_producers(root: Path, r: Report) -> None:
             r.error(f"`{path}` is used by a command but no criterion creates it")
 
 
+def check_unpinned_inputs(root: Path, r: Report) -> None:
+    """A gate must not rest on a TBD oracle path, commit, or artifact."""
+    checked = []
+    for name in ("PROMPT.md", "STATE.md", "PROJECT.md"):
+        p = root / name
+        if p.is_file():
+            checked.append(p)
+    checked.extend(sorted((root / "contracts").glob("CONTRACT-*.md")))
+    checked.extend([root / "VERIFY.md"])
+
+    for p in checked:
+        if not p.is_file():
+            continue
+        for lineno, line in enumerate(read(p).splitlines(), 1):
+            if "TBD" not in line:
+                continue
+            is_gate = bool(re.match(r"\s*\|\s*C\d", line)) or "Gate:" in line
+            is_input = bool(re.search(r"(path|repo|commit|digest|dump|oracle).{0,40}TBD", line, re.I))
+            is_input = is_input or bool(re.search(r"TBD.{0,40}(path|repo|commit|digest|dump|oracle)", line, re.I))
+            if is_gate or is_input:
+                r.error(
+                    f"{p.name}:{lineno}: gate/input depends on TBD — pin it or make "
+                    f"'pin the oracle' an explicit milestone before any build"
+                )
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(__doc__)
@@ -509,6 +535,7 @@ def main() -> int:
     check_suite_sizes(root, r)
     check_calibration(root, r)
     check_producers(root, r)
+    check_unpinned_inputs(root, r)
     check_gates(root, r)
     check_portable_probes(root, r)
     check_flag_definitions(root, r)

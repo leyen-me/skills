@@ -47,6 +47,17 @@ that is always buildable, tested, and resumable.
 - Existing toolchain: <...>
 - First action must create <manifest / skeleton>; do not assume it exists.
 
+## Inputs (pinned)
+
+| Input | Value | Verified by |
+|---|---|---|
+| Old repo | `<path>` @ `<commit>` | `git -C <path> rev-parse HEAD` |
+| Image | `<image>@sha256:<digest>` | `docker inspect` |
+| Data dump | `<path>` sha256 `<hash>` | `sha256sum` |
+| Spec/OpenAPI | `<path or URL>` @ `<version>` | `sha256sum` |
+
+No build milestone may start until every row is concrete and verified.
+
 ## Report schema (frozen)
 
 ```json
@@ -156,6 +167,14 @@ List every binary the commands need, including helpers. Checker rejects undeclar
 | # | Assumption | Default | Confirmed? |
 |---|---|---|---|
 | A1 | <e.g. drop-in compatible> | yes | no |
+
+## Inputs (pinned)
+
+| Input | Value | Verified by |
+|---|---|---|
+| <oracle repo / spec / dump> | <path @ commit> | `<command>` |
+
+Any input still marked TBD blocks build milestones; milestone 0 is "pin the inputs".
 
 ## Estimate anchor
 

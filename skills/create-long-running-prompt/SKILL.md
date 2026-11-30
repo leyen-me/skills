@@ -47,6 +47,15 @@ Only ask what changes the plan's shape:
 
 If unanswered, use the defaults below and record every assumption as TBD.
 
+If a required input is still unknown — the old repo path, commit, image digest, DB dump, or the OpenAPI source — do **not** produce a build milestone that depends on it. Make milestone 0 **"pin the inputs"**:
+
+1. Record the exact path, commit SHA, image digest, dump checksum, or document URL.
+2. Write them to `INPUTS.lock`.
+3. Verify each with a command (`git rev-parse`, `docker inspect`, `sha256sum`).
+4. Stop for a human gate.
+
+Build milestones are blocked until `INPUTS.lock` is verified. A plan that says "path TBD" and still gates on it cannot start, and a checker should reject it.
+
 | Unknown | Default |
 |---|---|
 | Scope | Smallest end-to-end slice that proves the architecture, then breadth |
@@ -164,6 +173,7 @@ Put these in `PROMPT.md` and `VERIFY.md`:
 - [ ] `check_pack.py` reports 0 errors.
 - [ ] An independent evaluator scores the pack ≥ 8/10 with no P0 issues.
 - [ ] `PROMPT.md` is readable by a fresh agent with no other context.
+- [ ] No gate depends on a TBD input; `INPUTS.lock` is verified before build milestones.
 - [ ] Every "done" claim maps to a command or a binary rubric.
 - [ ] Milestone 0 is a walking skeleton.
 - [ ] Non-goals would stop scope creep.
